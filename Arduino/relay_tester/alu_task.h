@@ -11,8 +11,9 @@ extern "C" {
 void    alu_Init(void);
 void    alu_Task(void);                 /* loop() 에서 반복 호출 (논블로킹) */
 
-/* 반환: 0 = 시작됨, -1 = 이미 진행 중 */
-int     alu_Request(uint8_t bits, uint16_t count, uint16_t settle_ms);
+/* op_filter: -1 = 5개 연산자 랜덤, 0..4 = alu_op_t 로 고정
+ * 반환: 0 = 시작됨, -1 = 이미 진행 중 */
+int     alu_Request(uint8_t bits, uint16_t count, uint16_t settle_ms, int8_t op_filter);
 void    alu_Abort(void);
 uint8_t alu_IsBusy(void);
 

@@ -18,3 +18,8 @@ uint8_t rng_Bits(uint8_t nbits)
   if (nbits > 8) nbits = 8;
   return (uint8_t)((uint8_t)random() & (uint8_t)((1u << nbits) - 1u));
 }
+
+uint8_t rng_Range(uint8_t n)
+{
+  return n ? (uint8_t)(random() % n) : 0;
+}

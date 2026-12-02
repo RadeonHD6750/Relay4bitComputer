@@ -26,7 +26,7 @@ static const cmd_entry_t cmd_table[] = {
 static void print_help(void)
 {
   sp_Print("Commands:\r\n");
-  sp_Print("  :alu <bits 1-8> <count 1-65535> [settle_ms]   ALU test\r\n");
+  sp_Print("  :alu <bits 1-8> <count 1-65535> [settle_ms] [op]   ALU test (op: arith|xor|or|and|not|all, default all)\r\n");
   sp_Print("  :alu pins                                      show ALU pin map\r\n");
   sp_Print("  :decoder / :logicblock / :register             (not implemented)\r\n");
   sp_Print("  :abort                                         stop running test\r\n");

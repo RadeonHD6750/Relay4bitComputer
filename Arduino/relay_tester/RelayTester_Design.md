@@ -300,3 +300,25 @@ typedef struct {
 | Q3 | Flag Carry = 순수 Carry-Out (SUB / Carry with SUB 구분은 micro-ROM 담당) |
 | Q4 | 핀 배정은 Mega 2560 쪽만 지정 — `alu_pins.h` 참조 (A: D22~29, B: D30~37, 제어: D38~41, RESULT: D42~49, Flag S/C/Z: D2/D3/D4) |
 | Q6/Q7 | 115200 bps, 시드는 A15(미연결) + micros() — 임시 가정 유지 |
+
+---
+
+## 10. 연산자 선택 비트 추가 (2026-12-02)
+
+ALU 에 연산자 선택 5비트(상호배타, one-hot)를 추가했다.
+
+| 신호 | 핀 | 동작 |
+|---|---|---|
+| OP Arithmetic | D5 | 가산 (감산은 Sign + Carry 조합) |
+| OP XOR | D6 | 결과 = A XOR B |
+| OP OR | D7 | 결과 = A OR B |
+| OP AND | D8 | 결과 = A AND B |
+| OP NOT | D9 | 결과 = NOT (대상은 아래 가정 참조) |
+
+- 명령: `:alu <bits> <count> [settle_ms] [arith|xor|or|and|not|all]` (생략 시 `all` = 매 회 랜덤 연산자)
+- 테스트 시 항상 한 개의 OP 핀만 HIGH 로 구동한다.
+- **임시 가정 (확인 필요)**
+  1. NOT 의 대상은 **A** (`~A`). B 라면 `alu_model.h` 의 `ALU_NOT_OF_B` 를 1 로 변경
+  2. 논리 연산(XOR/OR/AND/NOT)에서는 Flag Carry 를 **비교하지 않음** (표에 `-` 로 표시). Sign/Zero 는 결과값 기준으로 비교
+  3. 논리 연산 시 Carry-in / FromFlag / Invert / Sign 은 0 으로 고정하여 구동
+  4. 연산자가 하나도 선택되지 않은 경우는 테스트하지 않음

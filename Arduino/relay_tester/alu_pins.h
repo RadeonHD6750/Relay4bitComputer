@@ -14,6 +14,11 @@
  *  From Flag Carry   D39                      OUT
  *  Invert Carry      D40                      OUT
  *  Sign (B 반전)     D41                      OUT
+ *  OP Arithmetic     D5                       OUT   (연산자 선택: 상호배타, 동시에 1개만 HIGH)
+ *  OP XOR            D6                       OUT
+ *  OP OR             D7                       OUT
+ *  OP AND            D8                       OUT
+ *  OP NOT            D9                       OUT
  *  RESULT[7:0]       D42 D43 D44 D45 D46 D47 D48 D49   IN
  *  Flag Sign         D2                       IN
  *  Flag Carry        D3                       IN
@@ -32,6 +37,11 @@
 #define ALU_PIN_FROM_FLAG  39
 #define ALU_PIN_INV_CARRY  40
 #define ALU_PIN_SIGN       41
+#define ALU_PIN_OP_ARITH   5
+#define ALU_PIN_OP_XOR     6
+#define ALU_PIN_OP_OR      7
+#define ALU_PIN_OP_AND     8
+#define ALU_PIN_OP_NOT     9
 #define ALU_PIN_RES_BASE   42   /* D42..D49 */
 #define ALU_PIN_FLAG_SIGN  2
 #define ALU_PIN_FLAG_CARRY 3
