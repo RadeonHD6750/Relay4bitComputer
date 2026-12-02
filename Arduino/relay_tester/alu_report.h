@@ -1,0 +1,19 @@
+#ifndef ALU_REPORT_H
+#define ALU_REPORT_H
+#include "alu_model.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+void alu_report_Pins(void);
+void alu_report_Begin(uint8_t bits, uint16_t count, uint16_t settle_ms);
+/* 반환: 1 = PASS, 0 = FAIL */
+uint8_t alu_report_Row(uint16_t idx, const alu_input_t *in,
+                       const alu_output_t *exp, const alu_output_t *act);
+void alu_report_Summary(uint16_t total, uint16_t pass, uint16_t fail, uint8_t aborted);
+
+#ifdef __cplusplus
+}
+#endif
+#endif
