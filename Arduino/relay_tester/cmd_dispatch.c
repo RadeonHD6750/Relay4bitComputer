@@ -4,6 +4,8 @@
 #include "cmd_dispatch.h"
 #include "cmd_alu.h"
 #include "alu_task.h"
+#include "cmd_register.h"
+#include "register_task.h"
 #include "serial_port.h"
 #include "test_config.h"
 
@@ -19,7 +21,7 @@ static const cmd_entry_t cmd_table[] = {
   { ":alu",        cmd_alu_Handler },
   { ":decoder",    NULL },
   { ":logicblock", NULL },
-  { ":register",   NULL },
+  { ":register",   cmd_register_Handler },
 };
 #define CMD_COUNT (sizeof(cmd_table) / sizeof(cmd_table[0]))
 
@@ -28,7 +30,9 @@ static void print_help(void)
   sp_Print("Commands:\r\n");
   sp_Print("  :alu <bits 1-8> <count 1-65535> [settle_ms] [op]   ALU test (op: arith|xor|or|and|not|all, default all)\r\n");
   sp_Print("  :alu pins                                      show ALU pin map\r\n");
-  sp_Print("  :decoder / :logicblock / :register             (not implemented)\r\n");
+  sp_Print("  :register [bits=4] [count=10] [settle_ms=50]   register write/read test\r\n");
+  sp_Print("  :register pins                                 show register pin map\r\n");
+  sp_Print("  :decoder / :logicblock                         (not implemented)\r\n");
   sp_Print("  :abort                                         stop running test\r\n");
   sp_Print("  :help                                          this help\r\n");
 }
@@ -53,7 +57,8 @@ void cmd_Dispatch(char *line)
 
   if (strcmp(argv[0], ":help") == 0)  { print_help(); return; }
   if (strcmp(argv[0], ":abort") == 0) {
-    if (alu_IsBusy()) alu_Abort(); else sp_Print("nothing running\r\n");
+    if (alu_IsBusy() || register_IsBusy()) { alu_Abort(); register_Abort(); }
+    else sp_Print("nothing running\r\n");
     return;
   }
 

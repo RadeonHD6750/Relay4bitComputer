@@ -5,6 +5,9 @@
 
 void rng_Init(void)
 {
+  static uint8_t inited = 0;
+  if (inited) return;
+  inited = 1;
   uint32_t seed = micros();
   for (uint8_t i = 0; i < 16; i++) {
     seed = (seed << 3) ^ (uint32_t)analogRead(RNG_SEED_PIN) ^ micros();

@@ -322,3 +322,32 @@ ALU 에 연산자 선택 5비트(상호배타, one-hot)를 추가했다.
   2. 논리 연산(XOR/OR/AND/NOT)에서는 Flag Carry 를 **비교하지 않음** (표에 `-` 로 표시). Sign/Zero 는 결과값 기준으로 비교
   3. 논리 연산 시 Carry-in / FromFlag / Invert / Sign 은 0 으로 고정하여 구동
   4. 연산자가 하나도 선택되지 않은 경우는 테스트하지 않음
+
+---
+
+## 11. ALU 확정 사항 + `:register` 추가 (2026-12-02)
+
+### 11.1 ALU 가정 → 확정
+- NOT 의 대상은 **A** (`~A`) — 확정
+- 논리 연산(XOR/OR/AND/NOT)에서 Flag Carry, Carry-in, From Flag, Invert, Sign 은 **don't care**(0 으로 취급) — 확정
+- 테스트 시 OP 5비트가 전부 0 인 경우는 없음(운용 중에는 가능) — 확정
+
+### 11.2 `:register [bits=4] [count=10] [settle_ms=50]`
+예) `:register 4 100 50` = 4bit, 100회, settle 50ms. `:register pins` 로 핀 맵 출력.
+
+| 신호 | 핀 | 방향 |
+|---|---|---|
+| Data[N-1:0] | D54~D61 (하위 N개 사용) | 양방향 (Write 구간만 OUT) |
+| Read | D62 | OUT |
+| Write | D63 | OUT |
+
+1회 테스트 절차 (settle = 50ms 일 때 총 150ms):
+1. 이전 값과 다른 랜덤 N bit 값 생성 (write 실패를 구분하기 위함)
+2. **WRITE** : Data 구동 → Write=1, `settle_ms` 유지
+3. **IDLE** : Write=0, Data 버스 해제(입력), Read=0, `settle_ms` 유지 (write 후 1클럭 유휴)
+4. **READ** : Read=1, `settle_ms` 유지 후 Data 샘플링 → Read=0
+5. write 값과 read 값 비교 → PASS/FAIL (틀린 비트는 xor 마스크로 표시)
+
+- ALU 테스트와 동시 실행은 거부한다(`:abort` 로 두 테스트 모두 중단).
+- 파일: `cmd_register.c/h`, `register_task.c/h`, `register_gpio.c/h`, `register_report.c/h`, `register_pins.h`
+- **임시 가정**: Data 는 write/read 공용 버스(단일 N bit)로 보고, 유휴 구간에는 버스를 해제한다.

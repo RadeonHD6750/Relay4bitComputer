@@ -45,6 +45,7 @@ void alu_Abort(void)
   if (state == ALU_IDLE) return;
   aborted = 1;
   state = ALU_FINISH;
+  alu_Task();                 /* 즉시 종료 처리(요약 출력, 핀 안전 상태) */
 }
 
 uint8_t alu_IsBusy(void) { return state != ALU_IDLE; }

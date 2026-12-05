@@ -1,13 +1,13 @@
 /*
  * Relay computer component tester — Arduino Mega 2560
- *   UART 명령: :alu  (:decoder / :logicblock / :register 는 추후)
+ *   UART 명령: :alu, :register  (:decoder / :logicblock 는 추후)
  *   main 에서는 *_Task() 만 호출한다.
  */
 #include "uart_cmd.h"
 #include "alu_task.h"
 // #include "decoder_task.h"
 // #include "logicblock_task.h"
-// #include "register_task.h"
+#include "register_task.h"
 
 void setup()
 {
@@ -15,7 +15,7 @@ void setup()
   alu_Init();
   // decoder_Init();
   // logicblock_Init();
-  // register_Init();
+  register_Init();
 }
 
 void loop()
@@ -24,5 +24,5 @@ void loop()
   alu_Task();
   // decoder_Task();
   // logicblock_Task();
-  // register_Task();
+  register_Task();
 }

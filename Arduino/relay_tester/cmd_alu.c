@@ -4,6 +4,7 @@
 #include "cmd_alu.h"
 #include "alu_task.h"
 #include "alu_model.h"
+#include "register_task.h"
 #include "alu_report.h"
 #include "serial_port.h"
 
@@ -60,6 +61,10 @@ int cmd_alu_Handler(int argc, char **argv)
     }
   }
 
+  if (register_IsBusy()) {
+    sp_Print("ERR: another test is running (use :abort)\r\n");
+    return -1;
+  }
   if (alu_Request((uint8_t)bits, (uint16_t)count, (uint16_t)settle, (int8_t)op) != 0) {
     sp_Print("ERR: ALU test already running (use :abort)\r\n");
     return -1;
