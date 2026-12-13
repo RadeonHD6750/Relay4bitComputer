@@ -368,3 +368,37 @@ ALU 에 연산자 선택 5비트(상호배타, one-hot)를 추가했다.
 - 구동용 출력 핀(A, B, 제어, OP, Read, Write, Data 쓰기)은 반전 없음
 - 배선 주의: 모듈 출력측 V1 은 아두이노 **5V 이하**에 연결, 출력측 G 는 아두이노 GND 와 공통
 - Register Data 가 쓰기/읽기 공용 핀이면, 쓰기 구간에서는 아두이노가 구동하고 읽기·유휴 구간에서는 풀업 입력으로 해제됨
+
+---
+
+## 13. ALU 핀 재배치 — 2열 헤더 한 줄 배선 (2026-12-13)
+
+> 이 절의 핀 번호가 §9, §10 의 ALU 핀 번호보다 **우선**한다. (기준 파일: `alu_pins.h`)
+
+Mega 2560 의 D22~D53 은 2열 헤더(짝수 열 / 홀수 열)이므로, 버스 하나를 한 열에 배치했다.
+
+| 열 | 핀 | 신호 |
+|---|---|---|
+| 짝수 | 22 24 26 28 30 32 34 36 | A[0..7] (OUT) |
+| 짝수 | 38 40 42 44 46 48 50 52 | RESULT[0..7] (IN) |
+| 홀수 | 23 25 27 29 31 33 35 37 | B[0..7] (OUT) |
+| 홀수 | 39 41 43 45 | Carry-in, From Flag Carry, Invert Carry, Sign (OUT) |
+| 홀수 | 47 49 51 | Flag Sign, Flag Carry, Flag Zero (IN) |
+| 홀수 | 53 | 예비 |
+| 단일 열 | D2 D3 D4 D5 D6 | OP Arithmetic, XOR, OR, AND, NOT (OUT) |
+
+- Register 핀(D54~D63, A0~A9)은 변경 없음. ALU 와 Register 의 핀 중복 없음(자동 검사 완료).
+- 이후 핀 변경은 `alu_pins.h` 의 BASE/STRIDE 값만 수정하면 된다.
+
+---
+
+## 14. ALU 제어/OP/Flag 핀 재배정 (2026-12-13)
+
+> 이 절이 §13 의 제어/OP/Flag 핀 번호보다 **우선**한다. (A, B, RESULT 는 §13 그대로)
+
+| 신호 | 핀 | 방향 |
+|---|---|---|
+| Carry-in / From Flag Carry / Invert Carry / Sign | D39 / D41 / D43 / D45 | OUT |
+| OP Arithmetic / XOR / OR / AND | D47 / D49 / D51 / D53 | OUT |
+| OP NOT | D5 (※ 임시 배정, 확인 필요) | OUT |
+| Flag Sign / Carry / Zero | D2 / D3 / D4 | IN |

@@ -4,47 +4,55 @@
 /*
  * ALU 테스트 핀 배정 — Arduino Mega 2560  (핀 번호는 이 파일에서만 정의)
  *
- *  방향은 아두이노 기준.  OUT = 아두이노가 ALU 로 구동,  IN = ALU 출력을 읽음
+ * Mega 의 D22~D53 은 2열 헤더(짝수 열 / 홀수 열)이므로, 버스 하나를 한 열에 배치한다.
  *
- *  신호              핀 (bit0 → bit7)        방향
- *  ----------------  ----------------------  ----
- *  A[7:0]            D22 D23 D24 D25 D26 D27 D28 D29   OUT
- *  B[7:0]            D30 D31 D32 D33 D34 D35 D36 D37   OUT
- *  Carry-in          D38                      OUT
- *  From Flag Carry   D39                      OUT
- *  Invert Carry      D40                      OUT
- *  Sign (B 반전)     D41                      OUT
- *  OP Arithmetic     D5                       OUT   (연산자 선택: 상호배타, 동시에 1개만 HIGH)
- *  OP XOR            D6                       OUT
- *  OP OR             D7                       OUT
- *  OP AND            D8                       OUT
- *  OP NOT            D9                       OUT
- *  RESULT[7:0]       D42 D43 D44 D45 D46 D47 D48 D49   IN
- *  Flag Sign         D2                       IN
- *  Flag Carry        D3                       IN
- *  Flag Zero         D4                       IN
+ *   짝수 열 : 22 24 26 28 30 32 34 36 | 38 40 42 44 46 48 50 52
+ *               A[0..7]               |   RESULT[0..7] (IN)
+ *   홀수 열 : 23 25 27 29 31 33 35 37 | 39 41 43 45 | 47 49 51 53
+ *               B[0..7]               |  제어 4개    | OP 4개 (ARITH/XOR/OR/AND)
+ *   D2~D5   : Flag Sign / Carry / Zero (IN),  OP NOT
+ *
+ *  신호              핀 (bit0 → bit7)                        방향
+ *  ----------------  --------------------------------------  ----
+ *  A[7:0]            D22 D24 D26 D28 D30 D32 D34 D36          OUT
+ *  B[7:0]            D23 D25 D27 D29 D31 D33 D35 D37          OUT
+ *  RESULT[7:0]       D38 D40 D42 D44 D46 D48 D50 D52          IN
+ *  Carry-in          D39                                      OUT
+ *  From Flag Carry  D41                                      OUT
+ *  Invert Carry      D43                                      OUT
+ *  Sign (B 반전)     D45                                      OUT
+ *  OP Arithmetic     D47                                      OUT  (연산자 5개: one-hot, 상호배타)
+ *  OP XOR            D49                                      OUT
+ *  OP OR             D51                                      OUT
+ *  OP AND            D53                                      OUT
+ *  OP NOT            D5                                       OUT  (홀수 열이 가득 차 D5 로 배정)
+ *  Flag Sign         D2                                       IN
+ *  Flag Carry        D3                                       IN
+ *  Flag Zero         D4                                       IN
  *  (난수 시드용)     A15 — 미연결로 둘 것
  *
  *  IN 핀(RESULT, Flag)은 포토커플러(PC817) 출력 -> INPUT_PULLUP, LOW = 논리 1 (test_config.h)
  *
  *  사용하지 않는 핀: D0/D1(USB 시리얼), D13(LED), D14~D19(Serial1~3),
- *                    D20/D21(I2C), D50~D53(SPI) — 추후 확장용으로 비워 둠
+ *                    D20/D21(I2C), D6~D12(예비)
+ *  Register 는 register_pins.h (A0~A9 = D54~D63) 사용
  */
 
 #define ALU_DATA_BITS      8
+#define ALU_PIN_STRIDE     2    /* 같은 열에서 다음 핀까지의 간격 */
 
-#define ALU_PIN_A_BASE     22   /* D22..D29 */
-#define ALU_PIN_B_BASE     30   /* D30..D37 */
-#define ALU_PIN_CARRY_IN   38
-#define ALU_PIN_FROM_FLAG  39
-#define ALU_PIN_INV_CARRY  40
-#define ALU_PIN_SIGN       41
-#define ALU_PIN_OP_ARITH   5
-#define ALU_PIN_OP_XOR     6
-#define ALU_PIN_OP_OR      7
-#define ALU_PIN_OP_AND     8
-#define ALU_PIN_OP_NOT     9
-#define ALU_PIN_RES_BASE   42   /* D42..D49 */
+#define ALU_PIN_A_BASE     22   /* 22,24,...,36 */
+#define ALU_PIN_B_BASE     23   /* 23,25,...,37 */
+#define ALU_PIN_RES_BASE   38   /* 38,40,...,52 */
+#define ALU_PIN_CARRY_IN   39
+#define ALU_PIN_FROM_FLAG  41
+#define ALU_PIN_INV_CARRY  43
+#define ALU_PIN_SIGN       45
+#define ALU_PIN_OP_ARITH   47
+#define ALU_PIN_OP_XOR     49
+#define ALU_PIN_OP_OR      51
+#define ALU_PIN_OP_AND     53
+#define ALU_PIN_OP_NOT     5
 #define ALU_PIN_FLAG_SIGN  2
 #define ALU_PIN_FLAG_CARRY 3
 #define ALU_PIN_FLAG_ZERO  4
