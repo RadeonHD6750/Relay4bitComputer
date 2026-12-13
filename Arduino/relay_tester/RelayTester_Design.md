@@ -351,3 +351,20 @@ ALU 에 연산자 선택 5비트(상호배타, one-hot)를 추가했다.
 - ALU 테스트와 동시 실행은 거부한다(`:abort` 로 두 테스트 모두 중단).
 - 파일: `cmd_register.c/h`, `register_task.c/h`, `register_gpio.c/h`, `register_report.c/h`, `register_pins.h`
 - **임시 가정**: Data 는 write/read 공용 버스(단일 N bit)로 보고, 유휴 구간에는 버스를 해제한다.
+
+---
+
+## 12. 입력단 포토커플러(PC817) 반영 (2026-12-05)
+
+릴레이 출력 → PC817 모듈(출력측 점퍼 쇼트, V1 풀업) → 아두이노 입력.
+
+| 릴레이 출력 | 포토커플러 | 아두이노 핀 | 논리값 |
+|---|---|---|---|
+| OFF | OFF (오픈드레인) | HIGH (풀업) | 0 |
+| ON | ON | LOW (GND) | 1 |
+
+- 입력 핀(ALU RESULT / Flag S·C·Z, Register Data 읽기)은 `INPUT_PULLUP` + **LOW = 논리 1** 로 해석
+- 변경 위치는 `test_config.h` 의 `OUT_ACTIVE_LEVEL = LOW`, `OUT_PIN_MODE = INPUT_PULLUP` 두 줄뿐 (모든 입력 코드가 이 매크로를 사용)
+- 구동용 출력 핀(A, B, 제어, OP, Read, Write, Data 쓰기)은 반전 없음
+- 배선 주의: 모듈 출력측 V1 은 아두이노 **5V 이하**에 연결, 출력측 G 는 아두이노 GND 와 공통
+- Register Data 가 쓰기/읽기 공용 핀이면, 쓰기 구간에서는 아두이노가 구동하고 읽기·유휴 구간에서는 풀업 입력으로 해제됨

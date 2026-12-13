@@ -25,6 +25,8 @@
  *  Flag Zero         D4                       IN
  *  (난수 시드용)     A15 — 미연결로 둘 것
  *
+ *  IN 핀(RESULT, Flag)은 포토커플러(PC817) 출력 -> INPUT_PULLUP, LOW = 논리 1 (test_config.h)
+ *
  *  사용하지 않는 핀: D0/D1(USB 시리얼), D13(LED), D14~D19(Serial1~3),
  *                    D20/D21(I2C), D50~D53(SPI) — 추후 확장용으로 비워 둠
  */
