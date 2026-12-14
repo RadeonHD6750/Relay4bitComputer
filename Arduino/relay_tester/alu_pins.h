@@ -17,9 +17,9 @@
  *  A[7:0]            D22 D24 D26 D28 D30 D32 D34 D36          OUT
  *  B[7:0]            D23 D25 D27 D29 D31 D33 D35 D37          OUT
  *  RESULT[7:0]       D38 D40 D42 D44 D46 D48 D50 D52          IN
- *  Carry-in          D39                                      OUT
- *  From Flag Carry  D41                                      OUT
- *  Invert Carry      D43                                      OUT
+ *  Invert Carry      D39                                      OUT
+ *  Carry-in          D41                                      OUT
+ *  From Flag Carry   D43                                      OUT
  *  Sign (B 반전)     D45                                      OUT
  *  OP Arithmetic     D47                                      OUT  (연산자 5개: one-hot, 상호배타)
  *  OP XOR            D49                                      OUT
@@ -44,9 +44,9 @@
 #define ALU_PIN_A_BASE     22   /* 22,24,...,36 */
 #define ALU_PIN_B_BASE     23   /* 23,25,...,37 */
 #define ALU_PIN_RES_BASE   38   /* 38,40,...,52 */
-#define ALU_PIN_CARRY_IN   39
-#define ALU_PIN_FROM_FLAG  41
-#define ALU_PIN_INV_CARRY  43
+#define ALU_PIN_INV_CARRY  39
+#define ALU_PIN_CARRY_IN   41
+#define ALU_PIN_FROM_FLAG  43
 #define ALU_PIN_SIGN       45
 #define ALU_PIN_OP_ARITH   47
 #define ALU_PIN_OP_XOR     49

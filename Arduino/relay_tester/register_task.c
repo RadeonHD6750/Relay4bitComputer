@@ -7,8 +7,8 @@
 /*
  * 1회 테스트 = WRITE(settle) -> IDLE(settle) -> READ(settle) 후 샘플링
  *   WRITE : Data 구동 + Write=1
- *   IDLE  : Write=0, Data 버스 해제, Read=0   (write 후 유휴 구간)
- *   READ  : Read=1, 구간 끝에서 Data 샘플링 후 Read=0
+ *   IDLE  : Write=0, Data 버스 LOW 구동, Read=0   (write 후 유휴 구간)
+ *   READ  : Data 버스 해제(입력) 후 Read=1, 구간 끝에서 Data 샘플링 후 Read=0
  */
 typedef enum {
   REG_IDLE = 0,
@@ -87,7 +87,7 @@ void register_Task(void)
 
   case REG_HOLD:
     if (elapsed_ok()) {
-      register_gpio_BeginRead();             /* Read=1 */
+      register_gpio_BeginRead(bits);             /* Read=1 */
       t_start = millis();
       state = REG_READ;
     }
@@ -99,7 +99,7 @@ void register_Task(void)
 
   case REG_EVALUATE: {
     uint8_t rd = register_gpio_Sample(bits);
-    register_gpio_EndRead();
+    register_gpio_EndRead(bits);
     done++;
     if (register_report_Row(done, bits, cur_val, rd)) pass_cnt++; else fail_cnt++;
     prev_val = cur_val;

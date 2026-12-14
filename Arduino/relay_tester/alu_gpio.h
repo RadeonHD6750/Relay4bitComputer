@@ -10,10 +10,19 @@ extern const uint8_t ALU_PIN_A[8];
 extern const uint8_t ALU_PIN_B[8];
 extern const uint8_t ALU_PIN_RES[8];
 
-void alu_gpio_Init(void);                       /* 핀 모드 설정, 입력 LOW */
-void alu_gpio_Drive(const alu_input_t *in);     /* 입력/제어 핀 출력 */
-void alu_gpio_Sample(alu_output_t *out);        /* 결과/플래그 핀 읽기 */
-void alu_gpio_Safe(void);                       /* 모든 구동 핀 LOW */
+/* 사용 가능한 신호 (ALU_UNUSED_PIN_LIST 에 없는 핀) 를 비트마스크로 표현 */
+typedef struct {
+  uint8_t a_mask, b_mask, res_mask;   /* bit i = 해당 비트 핀 사용 */
+  uint8_t ctrl_mask;                  /* bit0 CarryIn, bit1 FromFlag, bit2 Invert, bit3 Sign */
+  uint8_t op_mask;                    /* bit i = alu_op_t i 사용 */
+  uint8_t flag_mask;                  /* bit0 Sign, bit1 Carry, bit2 Zero */
+} alu_caps_t;
+
+void                alu_gpio_Init(void);                    /* 사용 핀만 모드 설정, 입력 LOW */
+void                alu_gpio_Drive(const alu_input_t *in);  /* 사용하는 입력/제어/OP 핀 구동 */
+void                alu_gpio_Sample(alu_output_t *out);     /* 사용하는 결과/플래그 핀 읽기 */
+void                alu_gpio_Safe(void);                    /* 모든 구동 핀 LOW */
+const alu_caps_t   *alu_gpio_Caps(void);
 
 #ifdef __cplusplus
 }

@@ -65,9 +65,9 @@ int cmd_alu_Handler(int argc, char **argv)
     sp_Print("ERR: another test is running (use :abort)\r\n");
     return -1;
   }
-  if (alu_Request((uint8_t)bits, (uint16_t)count, (uint16_t)settle, (int8_t)op) != 0) {
-    sp_Print("ERR: ALU test already running (use :abort)\r\n");
-    return -1;
-  }
+  int rc = alu_Request((uint8_t)bits, (uint16_t)count, (uint16_t)settle, (int8_t)op);
+  if (rc == -1) { sp_Print("ERR: ALU test already running (use :abort)\r\n"); return -1; }
+  if (rc == -2) { sp_Print("ERR: that OP pin is unused (see ALU_UNUSED_PIN_LIST in alu_pins.h)\r\n"); return -1; }
+  if (rc == -3) { sp_Print("ERR: no usable OP pin (see ALU_UNUSED_PIN_LIST in alu_pins.h)\r\n"); return -1; }
   return 0;
 }

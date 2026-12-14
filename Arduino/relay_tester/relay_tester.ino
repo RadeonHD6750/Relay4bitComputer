@@ -11,11 +11,12 @@
 
 void setup()
 {
-  uart_Init();
+  /* 구동 핀을 가장 먼저 LOW 로 만든다 (시리얼 초기화보다 앞) */
   alu_Init();
+  register_Init();
   // decoder_Init();
   // logicblock_Init();
-  register_Init();
+  uart_Init();
 }
 
 void loop()

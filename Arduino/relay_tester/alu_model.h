@@ -33,7 +33,10 @@ typedef struct {
   uint8_t flag_sign;         /* result bit7 */
   uint8_t flag_carry;        /* ARITH: 8bit 가산 carry-out */
   uint8_t flag_zero;         /* result == 0 */
-  uint8_t carry_valid;       /* 0 이면 Carry 는 비교 대상 아님(논리 연산) */
+  uint8_t result_mask;       /* result 중 비교 대상 비트 (사용 안 하는 핀은 0) */
+  uint8_t sign_valid;        /* 0 이면 don't care */
+  uint8_t carry_valid;       /* 0 이면 don't care (논리 연산 / 핀 미사용) */
+  uint8_t zero_valid;        /* 0 이면 don't care */
 } alu_output_t;
 
 /* 하드웨어와 무관한 기대값 계산 (순수 함수) */

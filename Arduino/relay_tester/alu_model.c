@@ -9,6 +9,9 @@ const char *alu_OpName(uint8_t op)
 
 void alu_Model(const alu_input_t *in, alu_output_t *out)
 {
+  out->result_mask = 0xFF;
+  out->sign_valid  = 1;
+  out->zero_valid  = 1;
   out->carry_valid = 0;
   out->flag_carry  = 0;
 

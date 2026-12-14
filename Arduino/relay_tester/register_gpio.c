@@ -15,8 +15,17 @@ static void release_bus(uint8_t bits)
   gpio_ModeBus(REG_PIN_DATA, bits, OUT_PIN_MODE);
 }
 
+/* 버스를 LOW 로 구동: LOW 를 먼저 써서(풀업 해제) 글리치 없이 OUTPUT 전환 */
+static void drive_low_bus(uint8_t bits)
+{
+  gpio_WriteBus(REG_PIN_DATA, bits, 0);
+  gpio_ModeBus(REG_PIN_DATA, bits, OUTPUT);
+}
+
 void register_gpio_Init(void)
 {
+  digitalWrite(REG_PIN_READ,  LOW);
+  digitalWrite(REG_PIN_WRITE, LOW);
   pinMode(REG_PIN_READ,  OUTPUT);
   pinMode(REG_PIN_WRITE, OUTPUT);
   register_gpio_Safe(REG_DATA_BITS_MAX);
@@ -33,11 +42,20 @@ void register_gpio_BeginWrite(uint8_t bits, uint8_t value)
 void register_gpio_EndWrite(uint8_t bits)
 {
   digitalWrite(REG_PIN_WRITE, LOW);                    /* Write 먼저 내리고 */
-  release_bus(bits);                                   /* 그 다음 버스 해제(유휴) */
+  drive_low_bus(bits);                                 /* 유휴 구간: Data 를 LOW 로 유지 */
 }
 
-void register_gpio_BeginRead(void)  { digitalWrite(REG_PIN_READ, HIGH); }
-void register_gpio_EndRead(void)    { digitalWrite(REG_PIN_READ, LOW);  }
+void register_gpio_BeginRead(uint8_t bits)
+{
+  release_bus(bits);                                   /* 먼저 입력으로 전환(충돌 방지, 포토커플러 풀업) */
+  digitalWrite(REG_PIN_READ, HIGH);                    /* 그 다음 Read=1 */
+}
+
+void register_gpio_EndRead(uint8_t bits)
+{
+  digitalWrite(REG_PIN_READ, LOW);
+  drive_low_bus(bits);
+}
 
 uint8_t register_gpio_Sample(uint8_t bits)
 {
@@ -48,5 +66,5 @@ void register_gpio_Safe(uint8_t bits)
 {
   digitalWrite(REG_PIN_READ,  LOW);
   digitalWrite(REG_PIN_WRITE, LOW);
-  release_bus(bits);
+  drive_low_bus(bits);
 }
