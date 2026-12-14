@@ -402,3 +402,24 @@ Mega 2560 의 D22~D53 은 2열 헤더(짝수 열 / 홀수 열)이므로, 버스 
 | OP Arithmetic / XOR / OR / AND | D47 / D49 / D51 / D53 | OUT |
 | OP NOT | D5 (※ 임시 배정, 확인 필요) | OUT |
 | Flag Sign / Carry / Zero | D2 / D3 / D4 | IN |
+
+---
+
+## 15. 사용 안 하는 핀 목록 (2026-12-13)
+
+`alu_pins.h` 의 `ALU_UNUSED_PIN_LIST` 에 핀(또는 `ALU_PIN_*` 매크로)을 쉼표로 나열하면 그 핀은 사용하지 않는다. 기본값은 `ALU_PIN_OP_NOT,` (OP NOT 미사용).
+
+```c
+#define ALU_UNUSED_PIN_LIST  ALU_PIN_OP_NOT, ALU_PIN_FLAG_ZERO,   // 예
+#define ALU_UNUSED_PIN_LIST                                        // 비우면 전부 사용
+```
+
+| 종류 | 미사용 시 동작 |
+|---|---|
+| 구동 핀 (A/B 비트, Carry-in, From Flag, Invert, Sign) | pinMode/구동 안 함. 해당 값은 항상 0 으로 생성 |
+| 입력 핀 (RESULT 비트, Flag S/C/Z) | pinMode/읽기 안 함. 비교 제외(don't care), 표에는 `-` |
+| OP 핀 | 해당 연산은 랜덤 선택에서 제외. `:alu ... not` 처럼 직접 지정하면 에러. 전부 미사용이면 에러 |
+
+- 시작 시 결과 표 위에 `unused: OP_NOT, ...` 형태로 미사용 목록을 출력한다. `:alu pins` 에서도 표시.
+- 제한: RESULT 비트를 미사용으로 한 경우 Sign/Zero Flag 기대값은 8bit 전체 결과 기준이다. 실제 회로와 다르면 해당 Flag 도 미사용으로 지정할 것.
+- 현재는 ALU 만 적용. Register 핀에 같은 방식이 필요하면 `register_pins.h` 에 추가 예정.

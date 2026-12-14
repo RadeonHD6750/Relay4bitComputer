@@ -59,4 +59,21 @@
 
 #define RNG_SEED_PIN       A15
 
+/*
+ * 사용 안 하는 핀 목록 (PIN_NONE 센티널은 코드가 자동으로 붙인다)
+ *   - 각 핀 번호(또는 위 매크로) 뒤에 쉼표를 붙여서 나열한다. 비워 두면 전부 사용.
+ *   - 목록에 있는 핀은 pinMode/구동/읽기를 하지 않는다.
+ *   - 출력(구동) 핀   : 0 으로 취급 (A/B 해당 비트는 항상 0, 제어 핀은 0)
+ *   - 입력(읽기) 핀   : don't care (RESULT 해당 비트 / Flag 는 비교 제외, 표에 '-')
+ *   - OP 핀           : 해당 연산은 테스트에서 제외, 지정하면 에러
+ *   예) #define ALU_UNUSED_PIN_LIST  ALU_PIN_OP_NOT, ALU_PIN_FLAG_ZERO,
+ */
+#ifndef PIN_NONE
+#define PIN_NONE           0xFF
+#endif
+
+#ifndef ALU_UNUSED_PIN_LIST
+#define ALU_UNUSED_PIN_LIST  ALU_PIN_OP_NOT,
+#endif
+
 #endif
