@@ -5,6 +5,7 @@
 #include "cmd_alu.h"
 #include "alu_task.h"
 #include "cmd_register.h"
+#include "cmd_pinstate.h"
 #include "register_task.h"
 #include "serial_port.h"
 #include "test_config.h"
@@ -22,6 +23,7 @@ static const cmd_entry_t cmd_table[] = {
   { ":decoder",    NULL },
   { ":logicblock", NULL },
   { ":register",   cmd_register_Handler },
+  { ":pinstate",   cmd_pinstate_Handler },
 };
 #define CMD_COUNT (sizeof(cmd_table) / sizeof(cmd_table[0]))
 
@@ -33,6 +35,7 @@ static void print_help(void)
   sp_Print("  :register [bits=4] [count=10] [settle_ms=50]   register write/read test\r\n");
   sp_Print("  :register pins                                 show register pin map\r\n");
   sp_Print("  :decoder / :logicblock                         (not implemented)\r\n");
+  sp_Print("  :pinstate                                      show current level of every pin (idle check)\r\n");
   sp_Print("  :abort                                         stop running test\r\n");
   sp_Print("  :help                                          this help\r\n");
 }

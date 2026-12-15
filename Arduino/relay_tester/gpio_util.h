@@ -8,6 +8,8 @@ extern "C" {
 
 /* 핀 배열(pins[0] = bit0) 을 버스로 다루는 유틸 */
 void    gpio_ModeBus(const uint8_t *pins, uint8_t n, uint8_t mode);
+/* 구동 핀: 논리값(1 = 릴레이 ON) -> DRV_ACTIVE_LEVEL / DRV_IDLE_LEVEL 로 변환해서 출력 */
+void    gpio_WritePin(uint8_t pin, uint8_t logic);
 void    gpio_WriteBus(const uint8_t *pins, uint8_t n, uint8_t value);
 uint8_t gpio_ReadBus(const uint8_t *pins, uint8_t n, uint8_t active_level);
 

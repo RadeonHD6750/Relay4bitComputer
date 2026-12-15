@@ -19,4 +19,17 @@
 #define OUT_ACTIVE_LEVEL        LOW           /* 이 레벨일 때 논리 1 */
 #define OUT_PIN_MODE            INPUT_PULLUP  /* 입력 핀 모드 */
 
+/*
+ * 구동용 출력 핀(A, B, 제어, OP, Read, Write, Data 쓰기) 극성 — 릴레이 모듈(Arduino -> 릴레이) 입력 기준
+ *
+ *   DRV_ACTIVE_LEVEL = 릴레이가 ON(논리 1, LED 점등)이 되는 핀 레벨
+ *     LOW  : Low-level trigger 모듈 (LOW 에서 릴레이 ON / LED 켜짐, HIGH 에서 OFF)   <- 현재 설정
+ *     HIGH : High-level trigger 모듈
+ *   유휴/종료/중단 시에는 항상 반대 레벨(= 릴레이 OFF, LED 꺼짐)로 구동한다.
+ */
+#ifndef DRV_ACTIVE_LEVEL
+#define DRV_ACTIVE_LEVEL        LOW
+#endif
+#define DRV_IDLE_LEVEL          ((DRV_ACTIVE_LEVEL) == HIGH ? LOW : HIGH)
+
 #endif

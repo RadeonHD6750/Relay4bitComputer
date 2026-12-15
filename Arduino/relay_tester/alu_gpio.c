@@ -2,6 +2,7 @@
 #include "alu_gpio.h"
 #include "alu_pins.h"
 #include "test_config.h"
+#include "gpio_util.h"
 
 #define STEP(base, i)  ((uint8_t)((base) + (i) * ALU_PIN_STRIDE))
 const uint8_t ALU_PIN_A[8]   = { STEP(ALU_PIN_A_BASE,0),   STEP(ALU_PIN_A_BASE,1),   STEP(ALU_PIN_A_BASE,2),   STEP(ALU_PIN_A_BASE,3),
@@ -34,20 +35,21 @@ static uint8_t mask_of(const uint8_t *pins, uint8_t n)
   return m;
 }
 
-/* OUTPUT 전환 전에 LOW 를 먼저 써 둔다 (PORT=1 상태에서 OUTPUT 이 되면 순간 HIGH 가 나가므로) */
+/* OUTPUT 전환 전에 유휴 레벨(릴레이 OFF)을 먼저 써 둔다 -> 전환 순간 릴레이가 ON 되는 글리치 방지 */
 static void mode_pin(uint8_t pin, uint8_t mode)
 {
   if (is_unused(pin)) return;
-  if (mode == OUTPUT) digitalWrite(pin, LOW);
+  if (mode == OUTPUT) digitalWrite(pin, DRV_IDLE_LEVEL);
   pinMode(pin, mode);
 }
-static void write_pin(uint8_t pin, uint8_t one)  { if (!is_unused(pin)) digitalWrite(pin, one ? HIGH : LOW); }
+static void write_pin(uint8_t pin, uint8_t one)  { if (!is_unused(pin)) gpio_WritePin(pin, one); }
 static uint8_t read_pin(uint8_t pin)             /* 논리값, 미사용 핀은 0 */
 {
   return (!is_unused(pin) && digitalRead(pin) == OUT_ACTIVE_LEVEL) ? 1u : 0u;
 }
 
 const alu_caps_t *alu_gpio_Caps(void) { return &caps; }
+uint8_t alu_gpio_PinUnused(uint8_t pin) { return is_unused(pin); }
 
 void alu_gpio_Init(void)
 {
@@ -79,7 +81,7 @@ void alu_gpio_Drive(const alu_input_t *in)
   write_pin(ALU_PIN_FROM_FLAG, in->from_flag_carry);
   write_pin(ALU_PIN_INV_CARRY, in->invert_carry);
   write_pin(ALU_PIN_SIGN,      in->sign);
-  /* 연산자: one-hot (상호배타) — 선택된 1개만 HIGH */
+  /* 연산자: one-hot (상호배타) — 선택된 1개만 ON */
   for (uint8_t i = 0; i < ALU_OP_COUNT; i++) write_pin(op_pins[i], i == in->op);
 }
 

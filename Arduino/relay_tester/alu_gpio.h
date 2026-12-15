@@ -23,6 +23,7 @@ void                alu_gpio_Drive(const alu_input_t *in);  /* 사용하는 입�
 void                alu_gpio_Sample(alu_output_t *out);     /* 사용하는 결과/플래그 핀 읽기 */
 void                alu_gpio_Safe(void);                    /* 모든 구동 핀 LOW */
 const alu_caps_t   *alu_gpio_Caps(void);
+uint8_t             alu_gpio_PinUnused(uint8_t pin);       /* ALU_UNUSED_PIN_LIST 에 있는가 */
 
 #ifdef __cplusplus
 }
