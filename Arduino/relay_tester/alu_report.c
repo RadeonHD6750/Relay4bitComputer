@@ -63,6 +63,14 @@ void alu_report_Begin(uint8_t bits, uint16_t count, uint16_t settle_ms, int8_t o
   sp_Print("------+-----+-----------------------+------------+------------+-----------\r\n");
 }
 
+void alu_report_BeginVec(const char *title, uint16_t settle_ms, const alu_caps_t *caps)
+{
+  sp_Printf("\r\n:alu %s  (settle=%ums, hw=8bit)\r\n", title, (unsigned)settle_ms);
+  print_unused(caps);
+  sp_Print(" #    | OP  | A    B    CI FC IC SG | EXP  S C Z | ACT  S C Z | RES\r\n");
+  sp_Print("------+-----+-----------------------+------------+------------+-----------\r\n");
+}
+
 static char flag_ch(uint8_t valid, uint8_t v) { return valid ? (char)('0' + (v & 1u)) : '-'; }
 
 uint8_t alu_report_Row(uint16_t idx, const alu_input_t *in,

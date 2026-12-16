@@ -23,6 +23,11 @@ void                alu_gpio_Drive(const alu_input_t *in);  /* 사용하는 입�
 void                alu_gpio_Sample(alu_output_t *out);     /* 사용하는 결과/플래그 핀 읽기 */
 void                alu_gpio_Safe(void);                    /* 모든 구동 핀 LOW */
 const alu_caps_t   *alu_gpio_Caps(void);
+
+/* 신호별 논리 반전 (배선/접점(NO/NC) 극성 점검용, 런타임 변경)
+ * 이름: a b ci fc ic sg op (구동) / res sign carry zero (읽기).  반환 0 = OK, -1 = 이름 오류 */
+int                 alu_gpio_SetInvert(const char *name, uint8_t value);
+void                alu_gpio_PrintInvert(void);
 uint8_t             alu_gpio_PinUnused(uint8_t pin);       /* ALU_UNUSED_PIN_LIST 에 있는가 */
 
 #ifdef __cplusplus

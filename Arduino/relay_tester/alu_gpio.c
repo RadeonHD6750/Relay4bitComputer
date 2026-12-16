@@ -3,6 +3,8 @@
 #include "alu_pins.h"
 #include "test_config.h"
 #include "gpio_util.h"
+#include "serial_port.h"
+#include <string.h>
 
 #define STEP(base, i)  ((uint8_t)((base) + (i) * ALU_PIN_STRIDE))
 const uint8_t ALU_PIN_A[8]   = { STEP(ALU_PIN_A_BASE,0),   STEP(ALU_PIN_A_BASE,1),   STEP(ALU_PIN_A_BASE,2),   STEP(ALU_PIN_A_BASE,3),
@@ -42,10 +44,22 @@ static void mode_pin(uint8_t pin, uint8_t mode)
   if (mode == OUTPUT) digitalWrite(pin, DRV_IDLE_LEVEL);
   pinMode(pin, mode);
 }
-static void write_pin(uint8_t pin, uint8_t one)  { if (!is_unused(pin)) gpio_WritePin(pin, one); }
-static uint8_t read_pin(uint8_t pin)             /* 논리값, 미사용 핀은 0 */
+/* 신호별 논리 반전 플래그 (기본 전부 0) */
+typedef struct { uint8_t a, b, ci, fc, ic, sg, op, res, sign, carry, zero; } alu_inv_t;
+static alu_inv_t inv;
+
+static void write_pin(uint8_t pin, uint8_t one, uint8_t invert)
 {
-  return (!is_unused(pin) && digitalRead(pin) == OUT_ACTIVE_LEVEL) ? 1u : 0u;
+  if (!is_unused(pin)) gpio_WritePin(pin, (uint8_t)((one ^ invert) & 1u));
+}
+static void idle_pin(uint8_t pin)                /* 릴레이 OFF 레벨 (논리 반전과 무관) */
+{
+  if (!is_unused(pin)) gpio_WriteIdle(pin);
+}
+static uint8_t read_pin(uint8_t pin, uint8_t invert)   /* 논리값, 미사용 핀은 0 */
+{
+  if (is_unused(pin)) return 0;
+  return (uint8_t)(((digitalRead(pin) == OUT_ACTIVE_LEVEL) ? 1u : 0u) ^ (invert & 1u));
 }
 
 const alu_caps_t *alu_gpio_Caps(void) { return &caps; }
@@ -74,24 +88,24 @@ void alu_gpio_Init(void)
 void alu_gpio_Drive(const alu_input_t *in)
 {
   for (uint8_t i = 0; i < 8; i++) {
-    write_pin(ALU_PIN_A[i], (in->a >> i) & 1u);
-    write_pin(ALU_PIN_B[i], (in->b >> i) & 1u);
+    write_pin(ALU_PIN_A[i], (in->a >> i) & 1u, inv.a);
+    write_pin(ALU_PIN_B[i], (in->b >> i) & 1u, inv.b);
   }
-  write_pin(ALU_PIN_CARRY_IN,  in->carry_in);
-  write_pin(ALU_PIN_FROM_FLAG, in->from_flag_carry);
-  write_pin(ALU_PIN_INV_CARRY, in->invert_carry);
-  write_pin(ALU_PIN_SIGN,      in->sign);
+  write_pin(ALU_PIN_CARRY_IN,  in->carry_in,       inv.ci);
+  write_pin(ALU_PIN_FROM_FLAG, in->from_flag_carry, inv.fc);
+  write_pin(ALU_PIN_INV_CARRY, in->invert_carry,   inv.ic);
+  write_pin(ALU_PIN_SIGN,      in->sign,           inv.sg);
   /* 연산자: one-hot (상호배타) — 선택된 1개만 ON */
-  for (uint8_t i = 0; i < ALU_OP_COUNT; i++) write_pin(op_pins[i], i == in->op);
+  for (uint8_t i = 0; i < ALU_OP_COUNT; i++) write_pin(op_pins[i], i == in->op, inv.op);
 }
 
 void alu_gpio_Sample(alu_output_t *out)
 {
   out->result = 0;
-  for (uint8_t i = 0; i < 8; i++) out->result |= (uint8_t)(read_pin(ALU_PIN_RES[i]) << i);
-  out->flag_sign  = read_pin(ALU_PIN_FLAG_SIGN);
-  out->flag_carry = read_pin(ALU_PIN_FLAG_CARRY);
-  out->flag_zero  = read_pin(ALU_PIN_FLAG_ZERO);
+  for (uint8_t i = 0; i < 8; i++) out->result |= (uint8_t)(read_pin(ALU_PIN_RES[i], inv.res) << i);
+  out->flag_sign  = read_pin(ALU_PIN_FLAG_SIGN,  inv.sign);
+  out->flag_carry = read_pin(ALU_PIN_FLAG_CARRY, inv.carry);
+  out->flag_zero  = read_pin(ALU_PIN_FLAG_ZERO,  inv.zero);
   out->result_mask = caps.res_mask;
   out->sign_valid  = 1;
   out->carry_valid = 1;
@@ -100,7 +114,46 @@ void alu_gpio_Sample(alu_output_t *out)
 
 void alu_gpio_Safe(void)
 {
-  for (uint8_t i = 0; i < 8; i++) { write_pin(ALU_PIN_A[i], 0); write_pin(ALU_PIN_B[i], 0); }
-  for (uint8_t i = 0; i < 4; i++) write_pin(ctrl_pins[i], 0);
-  for (uint8_t i = 0; i < ALU_OP_COUNT; i++) write_pin(op_pins[i], 0);
+  for (uint8_t i = 0; i < 8; i++) { idle_pin(ALU_PIN_A[i]); idle_pin(ALU_PIN_B[i]); }
+  for (uint8_t i = 0; i < 4; i++) idle_pin(ctrl_pins[i]);
+  for (uint8_t i = 0; i < ALU_OP_COUNT; i++) idle_pin(op_pins[i]);
+}
+
+/* ---- 신호별 논리 반전 설정 ---- */
+typedef struct { const char *name; uint8_t *flag; } inv_entry_t;
+#define INV_TABLE_LEN 11
+static const inv_entry_t *inv_table(void)
+{
+  static inv_entry_t t[INV_TABLE_LEN];
+  t[0]  = (inv_entry_t){ "a",     &inv.a };     t[1]  = (inv_entry_t){ "b",     &inv.b };
+  t[2]  = (inv_entry_t){ "ci",    &inv.ci };    t[3]  = (inv_entry_t){ "fc",    &inv.fc };
+  t[4]  = (inv_entry_t){ "ic",    &inv.ic };    t[5]  = (inv_entry_t){ "sg",    &inv.sg };
+  t[6]  = (inv_entry_t){ "op",    &inv.op };    t[7]  = (inv_entry_t){ "res",   &inv.res };
+  t[8]  = (inv_entry_t){ "sign",  &inv.sign };  t[9]  = (inv_entry_t){ "carry", &inv.carry };
+  t[10] = (inv_entry_t){ "zero",  &inv.zero };
+  return t;
+}
+
+int alu_gpio_SetInvert(const char *name, uint8_t value)
+{
+  const inv_entry_t *t = inv_table();
+  if (strcmp(name, "all") == 0) {                       /* 구동 전체 / 읽기 전체 일괄 */
+    for (uint8_t i = 0; i < 7; i++) *t[i].flag = value & 1u;
+    return 0;
+  }
+  if (strcmp(name, "rd") == 0) {
+    for (uint8_t i = 7; i < INV_TABLE_LEN; i++) *t[i].flag = value & 1u;
+    return 0;
+  }
+  for (uint8_t i = 0; i < INV_TABLE_LEN; i++)
+    if (strcmp(name, t[i].name) == 0) { *t[i].flag = value & 1u; return 0; }
+  return -1;
+}
+
+void alu_gpio_PrintInvert(void)
+{
+  const inv_entry_t *t = inv_table();
+  sp_Print("ALU logic invert (1 = 반전):");
+  for (uint8_t i = 0; i < INV_TABLE_LEN; i++) sp_Printf(" %s=%u", t[i].name, (unsigned)*t[i].flag);
+  sp_Print("\r\n");
 }

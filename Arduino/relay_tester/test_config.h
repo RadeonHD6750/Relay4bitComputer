@@ -4,7 +4,7 @@
 /* 공통 설정 */
 #define UART_BAUD               115200UL
 #define UART_LINE_MAX           64      /* 명령 한 줄 최대 길이 */
-#define CMD_ARGV_MAX            6       /* 토큰 최대 개수(명령 포함) */
+#define CMD_ARGV_MAX            12      /* 토큰 최대 개수(명령 포함) — :alu vec 이 10개 */
 
 /*
  * 입력 핀(ALU RESULT / Flag, Register Data 읽기) 해석 설정

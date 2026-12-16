@@ -4,6 +4,7 @@
 #include "cmd_alu.h"
 #include "alu_task.h"
 #include "alu_model.h"
+#include "alu_gpio.h"
 #include "register_task.h"
 #include "alu_report.h"
 #include "serial_port.h"
@@ -12,6 +13,16 @@ static int parse_uint(const char *s, unsigned long min, unsigned long max, unsig
 {
   char *end;
   unsigned long v = strtoul(s, &end, 10);
+  if (*s == '\0' || *end != '\0' || v < min || v > max) return -1;
+  *out = v;
+  return 0;
+}
+
+/* 0x.. 16진 또는 10진 */
+static int parse_num(const char *s, unsigned long min, unsigned long max, unsigned long *out)
+{
+  char *end;
+  unsigned long v = strtoul(s, &end, 0);
   if (*s == '\0' || *end != '\0' || v < min || v > max) return -1;
   *out = v;
   return 0;
@@ -34,6 +45,54 @@ int cmd_alu_Handler(int argc, char **argv)
 
   if (argc == 2 && strcmp(argv[1], "pins") == 0) {
     alu_report_Pins();
+    return 0;
+  }
+
+  /* ---- 진단용 서브커맨드 ---- */
+  if (argc >= 2 && strcmp(argv[1], "inv") == 0) {          /* :alu inv [name 0|1] */
+    if (argc == 2) { alu_gpio_PrintInvert(); return 0; }
+    unsigned long v;
+    if (argc != 4 || parse_num(argv[3], 0, 1, &v) != 0 || alu_gpio_SetInvert(argv[2], (uint8_t)v) != 0) {
+      sp_Print("usage: :alu inv [a|b|ci|fc|ic|sg|op|res|sign|carry|zero|all|rd  0|1]\r\n"
+               "  all = 구동 신호 전체(a b ci fc ic sg op),  rd = 읽기 신호 전체(res sign carry zero)\r\n");
+      return -1;
+    }
+    alu_gpio_PrintInvert();
+    return 0;
+  }
+  if (argc >= 2 && (strcmp(argv[1], "walk") == 0 || strcmp(argv[1], "vec") == 0)) {
+    unsigned long set = ALU_SETTLE_MS_DEFAULT;
+    int is_walk = (strcmp(argv[1], "walk") == 0);
+    if (register_IsBusy()) { sp_Print("ERR: another test is running (use :abort)\r\n"); return -1; }
+    if (is_walk) {                                           /* :alu walk [settle_ms] [base|carry|op] (순서 무관) */
+      uint8_t wset = ALU_WALK_BASE;
+      for (int i = 2; i < argc; i++) {
+        unsigned long v;
+        if (parse_num(argv[i], 0, 60000UL, &v) == 0)          set = v;
+        else if (strcmp(argv[i], "base") == 0)                wset = ALU_WALK_BASE;
+        else if (strcmp(argv[i], "carry") == 0)               wset = ALU_WALK_CARRY;
+        else if (strcmp(argv[i], "op") == 0)                  wset = ALU_WALK_OP;
+        else { sp_Print("usage: :alu walk [settle_ms] [base|carry|op]\r\n"); return -1; }
+      }
+      if (alu_RequestWalk((uint16_t)set, wset) != 0) { sp_Print("ERR: ALU test already running (use :abort)\r\n"); return -1; }
+      return 0;
+    }
+    /* :alu vec A B CI FC IC SG OP [settle_ms]   (A,B: 0x.. 또는 10진, OP: arith|xor|or|and|not) */
+    unsigned long a, b, ci, fc, ic, sg;
+    int vop;
+    if (argc < 9 || argc > 10
+        || parse_num(argv[2], 0, 255, &a)  != 0 || parse_num(argv[3], 0, 255, &b)  != 0
+        || parse_num(argv[4], 0, 1, &ci)   != 0 || parse_num(argv[5], 0, 1, &fc)   != 0
+        || parse_num(argv[6], 0, 1, &ic)   != 0 || parse_num(argv[7], 0, 1, &sg)   != 0
+        || (vop = parse_op(argv[8])) < 0
+        || (argc == 10 && parse_num(argv[9], 0, 60000UL, &set) != 0)) {
+      sp_Print("usage: :alu vec <A> <B> <CI> <FC> <IC> <SG> <arith|xor|or|and|not> [settle_ms]\r\n");
+      return -1;
+    }
+    alu_input_t in = { (uint8_t)a, (uint8_t)b, (uint8_t)vop, (uint8_t)ci, (uint8_t)fc, (uint8_t)ic, (uint8_t)sg };
+    int r = alu_RequestVec(&in, (uint16_t)set);
+    if (r == -1) { sp_Print("ERR: ALU test already running (use :abort)\r\n"); return -1; }
+    if (r == -2) { sp_Print("ERR: that OP pin is unused (see ALU_UNUSED_PIN_LIST in alu_pins.h)\r\n"); return -1; }
     return 0;
   }
 

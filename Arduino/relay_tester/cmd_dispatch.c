@@ -31,6 +31,9 @@ static void print_help(void)
 {
   sp_Print("Commands:\r\n");
   sp_Print("  :alu <bits 1-8> <count 1-65535> [settle_ms] [op]   ALU test (op: arith|xor|or|and|not|all, default all)\r\n");
+  sp_Print("  :alu walk [settle_ms] [base|carry|op]          fixed probe vectors (base: walking 1s/controls/logic, carry: ripple/subtract, op: identify OP pins)\r\n");
+  sp_Print("  :alu vec A B CI FC IC SG op [settle_ms]        run one vector (A,B: 0x.. or decimal)\r\n");
+  sp_Print("  :alu inv [name 0|1]                            invert logic of one signal (a b ci fc ic sg op res sign carry zero all rd)\r\n");
   sp_Print("  :alu pins                                      show ALU pin map\r\n");
   sp_Print("  :register [bits=4] [count=10] [settle_ms=50]   register write/read test\r\n");
   sp_Print("  :register pins                                 show register pin map\r\n");
