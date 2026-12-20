@@ -8,6 +8,7 @@
 #include "register_task.h"
 #include "alu_report.h"
 #include "serial_port.h"
+#include "test_config.h"
 
 static int parse_uint(const char *s, unsigned long min, unsigned long max, unsigned long *out)
 {
@@ -47,6 +48,25 @@ int cmd_alu_Handler(int argc, char **argv)
     alu_report_Pins();
     return 0;
   }
+  if (argc >= 2 && strcmp(argv[1], "limit") == 0) {         /* :alu limit [n]  (0 = 제한 없음) */
+    unsigned long v;
+    if (argc == 2) {
+      sp_Printf("coil limit = %u (동시 ON 채널 최대, 0 = 제한 없음)\r\n", (unsigned)alu_GetCoilLimit());
+      return 0;
+    }
+    if (argc != 3 || parse_num(argv[2], 0, 30UL, &v) != 0) {
+      sp_Print("usage: :alu limit [0..30]   (0 = 제한 없음, 기본 7 = 500mA 예산)\r\n");
+      return -1;
+    }
+    alu_SetCoilLimit((uint8_t)v);
+    sp_Printf("coil limit = %u\r\n", (unsigned)alu_GetCoilLimit());
+    return 0;
+  }
+  if (argc == 2 && strcmp(argv[1], "stop") == 0) {       /* 유지(hold) 중인 벡터 해제 */
+    if (alu_Stop() == 0) sp_Print("ALU hold released (all ALU drive pins -> relay OFF)\r\n");
+    else                 sp_Print("nothing held\r\n");
+    return 0;
+  }
 
   /* ---- 진단용 서브커맨드 ---- */
   if (argc >= 2 && strcmp(argv[1], "inv") == 0) {          /* :alu inv [name 0|1] */
@@ -77,22 +97,31 @@ int cmd_alu_Handler(int argc, char **argv)
       if (alu_RequestWalk((uint16_t)set, wset) != 0) { sp_Print("ERR: ALU test already running (use :abort)\r\n"); return -1; }
       return 0;
     }
-    /* :alu vec A B CI FC IC SG OP [settle_ms]   (A,B: 0x.. 또는 10진, OP: arith|xor|or|and|not) */
+    /* :alu vec A B CI FC IC SG OP [settle_ms] [hold]   (A,B: 0x.. 또는 10진, OP: arith|xor|or|and|not)
+     *   hold : 1회 측정 후 핀 구동을 유지 (배선 점검용). 해제는 :alu stop */
     unsigned long a, b, ci, fc, ic, sg;
     int vop;
-    if (argc < 9 || argc > 10
+    uint8_t hold = 0;
+    if (argc < 9 || argc > 11
         || parse_num(argv[2], 0, 255, &a)  != 0 || parse_num(argv[3], 0, 255, &b)  != 0
         || parse_num(argv[4], 0, 1, &ci)   != 0 || parse_num(argv[5], 0, 1, &fc)   != 0
         || parse_num(argv[6], 0, 1, &ic)   != 0 || parse_num(argv[7], 0, 1, &sg)   != 0
-        || (vop = parse_op(argv[8])) < 0
-        || (argc == 10 && parse_num(argv[9], 0, 60000UL, &set) != 0)) {
-      sp_Print("usage: :alu vec <A> <B> <CI> <FC> <IC> <SG> <arith|xor|or|and|not> [settle_ms]\r\n");
+        || (vop = parse_op(argv[8])) < 0) {
+      sp_Print("usage: :alu vec <A> <B> <CI> <FC> <IC> <SG> <arith|xor|or|and|not> [settle_ms] [hold]\r\n");
       return -1;
     }
+    for (int i = 9; i < argc; i++) {                       /* settle_ms 와 hold 는 순서 무관 */
+      if (strcmp(argv[i], "hold") == 0)                     hold = 1;
+      else if (parse_num(argv[i], 0, 60000UL, &set) != 0) {
+        sp_Print("usage: :alu vec <A> <B> <CI> <FC> <IC> <SG> <arith|xor|or|and|not> [settle_ms] [hold]\r\n");
+        return -1;
+      }
+    }
     alu_input_t in = { (uint8_t)a, (uint8_t)b, (uint8_t)vop, (uint8_t)ci, (uint8_t)fc, (uint8_t)ic, (uint8_t)sg };
-    int r = alu_RequestVec(&in, (uint16_t)set);
-    if (r == -1) { sp_Print("ERR: ALU test already running (use :abort)\r\n"); return -1; }
+    int r = alu_RequestVec(&in, (uint16_t)set, hold);
+    if (r == -1) { sp_Print("ERR: ALU test already running or holding (use :alu stop / :abort)\r\n"); return -1; }
     if (r == -2) { sp_Print("ERR: that OP pin is unused (see ALU_UNUSED_PIN_LIST in alu_pins.h)\r\n"); return -1; }
+    if (r == -4) { sp_Printf("ERR: 동시 ON 채널 초과 (제한 %u) - 입력을 줄이거나 :alu limit 으로 조정\r\n", (unsigned)alu_GetCoilLimit()); return -1; }
     return 0;
   }
 

@@ -23,8 +23,8 @@
  *  Sign (B 반전)     D45                                      OUT
  *  OP Arithmetic     D47                                      OUT  (연산자 5개: one-hot, 상호배타)
  *  OP XOR            D49                                      OUT
- *  OP OR             D51                                      OUT
- *  OP AND            D53                                      OUT
+ *  OP OR              D51                                      OUT
+ *  OP AND             D53                                      OUT
  *  OP NOT            D5                                       OUT  (홀수 열이 가득 차 D5 로 배정)
  *  Flag Sign         D2                                       IN
  *  Flag Carry        D3                                       IN

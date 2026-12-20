@@ -99,6 +99,27 @@ void alu_gpio_Drive(const alu_input_t *in)
   for (uint8_t i = 0; i < ALU_OP_COUNT; i++) write_pin(op_pins[i], i == in->op, inv.op);
 }
 
+static uint8_t on_of(uint8_t pin, uint8_t one, uint8_t invert)
+{
+  if (is_unused(pin)) return 0;
+  return (uint8_t)((one ^ invert) & 1u);
+}
+
+uint8_t alu_gpio_CountOn(const alu_input_t *in)
+{
+  uint8_t n = 0;
+  for (uint8_t i = 0; i < 8; i++) {
+    n += on_of(ALU_PIN_A[i], (in->a >> i) & 1u, inv.a);
+    n += on_of(ALU_PIN_B[i], (in->b >> i) & 1u, inv.b);
+  }
+  n += on_of(ALU_PIN_CARRY_IN,  in->carry_in,        inv.ci);
+  n += on_of(ALU_PIN_FROM_FLAG, in->from_flag_carry, inv.fc);
+  n += on_of(ALU_PIN_INV_CARRY, in->invert_carry,    inv.ic);
+  n += on_of(ALU_PIN_SIGN,      in->sign,            inv.sg);
+  for (uint8_t i = 0; i < ALU_OP_COUNT; i++) n += on_of(op_pins[i], i == in->op, inv.op);
+  return n;
+}
+
 void alu_gpio_Sample(alu_output_t *out)
 {
   out->result = 0;
