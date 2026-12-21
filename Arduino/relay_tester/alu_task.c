@@ -66,7 +66,7 @@ static const alu_input_t carry_list[] = {
   V(0xFF,0x00,1,0,0,0,ALU_OP_ARITH),              /* FF+0+1 = 00, C=1 */
   V(0x01,0x00,0,1,0,0,ALU_OP_ARITH),              /* FC 만: 01+1 = 02 */
   V(0x01,0x00,0,0,1,0,ALU_OP_ARITH),              /* IC 만: 01+1 = 02 */
-  V(0x01,0x00,0,1,1,0,ALU_OP_ARITH),              /* FC^IC = 0: 01 */
+  V(0x01,0x00,0,1,1,0,ALU_OP_ARITH),              /* (CI^FC)|IC = 1: 02 */
   V(0x05,0x03,1,0,0,1,ALU_OP_ARITH),              /* 5-3 = 02 (SG=1, CI=1) */
   V(0x05,0x05,1,0,0,1,ALU_OP_ARITH)               /* 5-5 = 00, C=1, Z=1 */
 };

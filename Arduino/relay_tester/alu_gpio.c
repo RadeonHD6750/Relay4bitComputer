@@ -48,12 +48,26 @@ static uint8_t drv_idle(uint8_t pin) { return (drv_act(pin) == HIGH) ? LOW : HIG
 
 uint8_t alu_gpio_DrvActive(uint8_t pin) { return drv_act(pin); }
 
-/* OUTPUT 전환 전에 유휴 레벨(릴레이 OFF)을 먼저 써 둔다 -> 전환 순간 릴레이가 ON 되는 글리치 방지 */
+/*
+ * 구동 방식 (active-LOW 릴레이 모듈 기준)
+ *   OFF(유휴) : OUTPUT HIGH   -> 핀을 HIGH 로 강하게 구동, 릴레이 OFF
+ *   ON(논리 1): OUTPUT LOW    -> 핀을 LOW 로 내려 릴레이 ON
+ * active-HIGH 로 설정된 핀은 반대로 유휴 = OUTPUT LOW, ON = OUTPUT HIGH.
+ * 항상 OUTPUT 으로 구동하므로 핀이 떠 있는(플로팅) 구간이 없다.
+ * 레벨을 먼저 쓰고 나서 모드를 바꿔 전환 순간의 글리치를 막는다.
+ */
+static void drive_pin(uint8_t pin, uint8_t on)
+{
+  digitalWrite(pin, on ? drv_act(pin) : drv_idle(pin));
+  pinMode(pin, OUTPUT);
+}
+
+/* OUTPUT 전환 시 유휴(릴레이 OFF) 상태로 먼저 둔다 */
 static void mode_pin(uint8_t pin, uint8_t mode)
 {
   if (is_unused(pin)) return;
-  if (mode == OUTPUT) digitalWrite(pin, drv_idle(pin));
-  pinMode(pin, mode);
+  if (mode == OUTPUT) drive_pin(pin, 0);
+  else pinMode(pin, mode);
 }
 /* 신호별 논리 반전 플래그 (기본 전부 0) */
 typedef struct { uint8_t a, b, ci, fc, ic, sg, op, res, sign, carry, zero; } alu_inv_t;
@@ -61,11 +75,11 @@ static alu_inv_t inv;
 
 static void write_pin(uint8_t pin, uint8_t one, uint8_t invert)
 {
-  if (!is_unused(pin)) digitalWrite(pin, ((one ^ invert) & 1u) ? drv_act(pin) : drv_idle(pin));
+  if (!is_unused(pin)) drive_pin(pin, (one ^ invert) & 1u);
 }
-static void idle_pin(uint8_t pin)                /* 릴레이 OFF 레벨 (논리 반전과 무관) */
+static void idle_pin(uint8_t pin)                /* 릴레이 OFF (논리 반전과 무관) */
 {
-  if (!is_unused(pin)) digitalWrite(pin, drv_idle(pin));
+  if (!is_unused(pin)) drive_pin(pin, 0);
 }
 static uint8_t read_pin(uint8_t pin, uint8_t invert)   /* 논리값, 미사용 핀은 0 */
 {

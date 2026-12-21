@@ -61,7 +61,7 @@ static const char help_30[] PROGMEM = "  :alu vec <A> <B> <CI> <FC> <IC> <SG> <o
 static const char help_31[] PROGMEM = "      벡터 1개를 직접 실행한다. 배선/극성 점검에 사용.";
 static const char help_32[] PROGMEM = "      A, B        : 0~255 (0x.. 가능)";
 static const char help_33[] PROGMEM = "      CI          : Carry-in 제어 (0/1)";
-static const char help_34[] PROGMEM = "      FC          : From Flag Carry (0/1)  - 실제 캐리 = CI | (FC ^ IC)";
+static const char help_34[] PROGMEM = "      FC          : From Flag Carry (0/1)  - 실제 캐리 = (CI ^ FC) | IC";
 static const char help_35[] PROGMEM = "      IC          : Invert Carry (0/1)";
 static const char help_36[] PROGMEM = "      SG          : Sign, 1 이면 B 를 반전(감산: A + ~B + 캐리)";
 static const char help_37[] PROGMEM = "      op          : arith | xor | or | and | not";
