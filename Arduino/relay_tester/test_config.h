@@ -33,6 +33,12 @@
 #define DRV_IDLE_LEVEL          ((DRV_ACTIVE_LEVEL) == HIGH ? LOW : HIGH)
 
 /*
+ * ALU OP 핀 중 ARITH / XOR / OR / AND 는 Active HIGH 모듈 채널 (HIGH 에서 릴레이 ON).
+ * NOT 은 DRV_ACTIVE_LEVEL 을 따른다.
+ */
+#define OP_ACTIVE_LEVEL         LOW
+
+/*
  * 동시 ON(코일 통전) 채널 수 제한의 기본값 — 런타임에 `:alu limit <n>` 으로 변경 (재업로드 불필요)
  *   예산 500mA / 코일 1개 약 70mA  ->  7 (7 x 70mA = 490mA)
  *   0 = 제한 없음 (어댑터 용량이 충분할 때)

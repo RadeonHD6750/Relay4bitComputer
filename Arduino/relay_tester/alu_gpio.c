@@ -37,11 +37,22 @@ static uint8_t mask_of(const uint8_t *pins, uint8_t n)
   return m;
 }
 
+/* 핀별 구동 극성: OP ARITH/XOR/OR/AND 는 OP_ACTIVE_LEVEL, 나머지는 DRV_ACTIVE_LEVEL */
+static uint8_t drv_act(uint8_t pin)
+{
+  for (uint8_t i = 0; i < ALU_OP_COUNT - 1; i++)      /* 마지막(NOT) 제외 */
+    if (op_pins[i] == pin) return OP_ACTIVE_LEVEL;
+  return DRV_ACTIVE_LEVEL;
+}
+static uint8_t drv_idle(uint8_t pin) { return (drv_act(pin) == HIGH) ? LOW : HIGH; }
+
+uint8_t alu_gpio_DrvActive(uint8_t pin) { return drv_act(pin); }
+
 /* OUTPUT 전환 전에 유휴 레벨(릴레이 OFF)을 먼저 써 둔다 -> 전환 순간 릴레이가 ON 되는 글리치 방지 */
 static void mode_pin(uint8_t pin, uint8_t mode)
 {
   if (is_unused(pin)) return;
-  if (mode == OUTPUT) digitalWrite(pin, DRV_IDLE_LEVEL);
+  if (mode == OUTPUT) digitalWrite(pin, drv_idle(pin));
   pinMode(pin, mode);
 }
 /* 신호별 논리 반전 플래그 (기본 전부 0) */
@@ -50,11 +61,11 @@ static alu_inv_t inv;
 
 static void write_pin(uint8_t pin, uint8_t one, uint8_t invert)
 {
-  if (!is_unused(pin)) gpio_WritePin(pin, (uint8_t)((one ^ invert) & 1u));
+  if (!is_unused(pin)) digitalWrite(pin, ((one ^ invert) & 1u) ? drv_act(pin) : drv_idle(pin));
 }
 static void idle_pin(uint8_t pin)                /* 릴레이 OFF 레벨 (논리 반전과 무관) */
 {
-  if (!is_unused(pin)) gpio_WriteIdle(pin);
+  if (!is_unused(pin)) digitalWrite(pin, drv_idle(pin));
 }
 static uint8_t read_pin(uint8_t pin, uint8_t invert)   /* 논리값, 미사용 핀은 0 */
 {

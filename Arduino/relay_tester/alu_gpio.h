@@ -29,6 +29,7 @@ const alu_caps_t   *alu_gpio_Caps(void);
 int                 alu_gpio_SetInvert(const char *name, uint8_t value);
 void                alu_gpio_PrintInvert(void);
 uint8_t             alu_gpio_PinUnused(uint8_t pin);       /* ALU_UNUSED_PIN_LIST 에 있는가 */
+uint8_t             alu_gpio_DrvActive(uint8_t pin);       /* 이 구동 핀에서 릴레이 ON 이 되는 레벨 (HIGH/LOW) */
 /* 이 입력 벡터를 구동할 때 ON(통전) 되는 릴레이 채널 수 (반전 설정 반영, 미사용 핀 제외) */
 uint8_t             alu_gpio_CountOn(const alu_input_t *in);
 

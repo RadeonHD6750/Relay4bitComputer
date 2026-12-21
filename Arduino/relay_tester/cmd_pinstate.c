@@ -30,7 +30,7 @@ static void show(const char *name, const uint8_t *pins, uint8_t n, uint8_t is_ou
     if (alu_gpio_PinUnused(pin)) {
       c = 'x';
     } else if (is_out) {
-      uint8_t on = (digitalRead(pin) == DRV_ACTIVE_LEVEL);   /* 논리 1 = 릴레이 ON */
+      uint8_t on = (digitalRead(pin) == alu_gpio_DrvActive(pin));   /* 논리 1 = 릴레이 ON (핀별 극성) */
       c = on ? '1' : '0';
       if (on && high_cnt < sizeof(high_out)) high_out[high_cnt++] = pin;
     } else {
