@@ -8,6 +8,8 @@
 #include "cmd_register.h"
 #include "cmd_pinstate.h"
 #include "register_task.h"
+#include "cmd_mem.h"
+#include "mem_task.h"
 #include "serial_port.h"
 #include "test_config.h"
 
@@ -25,6 +27,7 @@ static const cmd_entry_t cmd_table[] = {
   { ":logicblock", NULL },
   { ":register",   cmd_register_Handler },
   { ":pinstate",   cmd_pinstate_Handler },
+  { ":mem",        cmd_mem_Handler },
 };
 #define CMD_COUNT (sizeof(cmd_table) / sizeof(cmd_table[0]))
 
@@ -91,6 +94,17 @@ static const char help_64[] PROGMEM = "      예) :register 8 20   -> 8비트, 2
 static const char help_65[] PROGMEM = "  :register pins";
 static const char help_66[] PROGMEM = "      레지스터 핀 배정표 출력 (Data D54~D61, Read D62, Write D63).";
 
+static const char help_67[] PROGMEM = "[메모리 흉내 모드]";
+static const char help_68[] PROGMEM = "  :mem [init] [user] [settle_ms]";
+static const char help_68b[] PROGMEM = "      프로그램 256x16 / 데이터 256x8 메모리를 아두이노가 흉내 낸다. 실행 중 다른 기능은 막힌다.";
+static const char help_68c[] PROGMEM = "      init : 두 영역을 랜덤값으로 재생성   user : mem_user.h 의 배열을 적재 (나머지 0)";
+static const char help_68d[] PROGMEM = "      settle_ms : 0~60000, 기본 50. 주소/제어 변화 후 판정까지 대기 시간";
+static const char help_68e[] PROGMEM = "      인자 없으면 기존 내용 유지 (전원 후 최초는 0). 예) :mem user 100";
+static const char help_68f[] PROGMEM = "  :mem stop";
+static const char help_68g[] PROGMEM = "      메모리 모드 종료, 메모리 핀 해제.";
+static const char help_68h[] PROGMEM = "  :mem pins";
+static const char help_68i[] PROGMEM = "      메모리 핀 맵 출력.";
+
 static const char help_70[] PROGMEM = "[기타]";
 static const char help_71[] PROGMEM = "  :pinstate";
 static const char help_72[] PROGMEM = "      모든 제어/데이터 핀의 현재 레벨을 MSB 부터 출력 (x = 미사용 핀).";
@@ -110,6 +124,7 @@ static const char *const help_lines[] PROGMEM = {
   help_40, help_41, help_42, help_43, help_44,
   help_50, help_51, help_52, help_53, help_54,
   help_60, help_61, help_62, help_63, help_64, help_65, help_66,
+  help_67, help_68, help_68b, help_68c, help_68d, help_68e, help_68f, help_68g, help_68h, help_68i,
   help_70, help_71, help_72, help_73, help_74, help_75, help_76, help_77, help_78, help_79,
 };
 #define HELP_LINE_COUNT (sizeof(help_lines) / sizeof(help_lines[0]))
@@ -146,7 +161,14 @@ void cmd_Dispatch(char *line)
   if (strcmp(argv[0], ":help") == 0)  { print_help(); return; }
   if (strcmp(argv[0], ":abort") == 0) {
     if (alu_IsBusy() || register_IsBusy()) { alu_Abort(); register_Abort(); }
+    else if (mem_IsActive()) { mem_Stop(); alu_Init(); register_Init(); sp_Print("mem stopped\r\n"); }
     else sp_Print("nothing running\r\n");
+    return;
+  }
+
+  /* :mem 실행 중에는 메모리가 자원을 모두 쓰므로 다른 명령을 막는다 */
+  if (mem_IsActive() && strcmp(argv[0], ":mem") != 0 && strcmp(argv[0], ":help") != 0) {
+    sp_Print("ERR: mem mode is running (use :mem stop or :abort first)\r\n");
     return;
   }
 

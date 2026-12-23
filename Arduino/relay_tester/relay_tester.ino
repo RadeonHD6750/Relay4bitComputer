@@ -8,12 +8,14 @@
 // #include "decoder_task.h"
 // #include "logicblock_task.h"
 #include "register_task.h"
+#include "mem_task.h"
 
 void setup()
 {
   /* 구동 핀을 가장 먼저 LOW 로 만든다 (시리얼 초기화보다 앞) */
   alu_Init();
   register_Init();
+  mem_Init();
   // decoder_Init();
   // logicblock_Init();
   uart_Init();
@@ -26,4 +28,5 @@ void loop()
   // decoder_Task();
   // logicblock_Task();
   register_Task();
+  mem_Task();
 }
